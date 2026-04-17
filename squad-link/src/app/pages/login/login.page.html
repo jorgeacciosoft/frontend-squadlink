@@ -1,0 +1,71 @@
+<ion-content class="login-content" fullscreen>
+  <div class="login-container">
+
+    <div class="brand-section">
+      <div class="logo-wrapper">
+        <span class="logo-icon">⚡</span>
+      </div>
+      <h1 class="brand-title">SquadLink</h1>
+      <p class="brand-subtitle">Tu red de atletas. Tu squad.</p>
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="login-form">
+
+      <div class="input-group">
+        <label class="input-label">Email</label>
+        <ion-item lines="none" class="custom-input">
+          <ion-input
+            formControlName="email"
+            type="email"
+            placeholder="atleta@squadlink.com"
+            autocomplete="email"
+            inputmode="email"
+          ></ion-input>
+        </ion-item>
+        <span
+          class="error-text"
+          *ngIf="loginForm.get('email')?.invalid && loginForm.get('email')?.touched"
+        >
+          Ingresa un email válido.
+        </span>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Contraseña</label>
+        <ion-item lines="none" class="custom-input">
+          <ion-input
+            formControlName="password"
+            type="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+          ></ion-input>
+        </ion-item>
+        <span
+          class="error-text"
+          *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+        >
+          Mínimo 6 caracteres.
+        </span>
+      </div>
+
+      <ion-button
+        type="submit"
+        expand="block"
+        class="login-btn"
+        [disabled]="loginForm.invalid || loading"
+      >
+        <ion-spinner *ngIf="loading" name="crescent" slot="start"></ion-spinner>
+        {{ loading ? 'Entrando...' : 'INGRESAR' }}
+      </ion-button>
+
+    </form>
+
+    <div class="register-section">
+      <p class="register-text">¿Sin cuenta aún?</p>
+      <ion-button fill="clear" class="register-btn" (click)="goToRegister()">
+        Únete al Squad
+      </ion-button>
+    </div>
+
+  </div>
+</ion-content>

@@ -1,0 +1,104 @@
+<ion-header>
+  <ion-toolbar class="toolbar">
+    <ion-buttons slot="start">
+      <ion-button fill="clear" class="back-btn" (click)="goBack()">
+        <ion-icon name="arrow-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title class="page-title">Nuevo Squad</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="create-content" fullscreen>
+  <div class="create-container">
+
+    <form [formGroup]="squadForm" (ngSubmit)="onSubmit()" class="squad-form">
+
+      <!-- Imagen del grupo -->
+      <div class="image-picker-section">
+        <div class="image-picker-preview" (click)="pickImage()">
+          <img *ngIf="squadImagePreview" [src]="squadImagePreview" alt="imagen del squad" />
+          <div *ngIf="!squadImagePreview" class="image-picker-placeholder">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/><circle cx="12" cy="12" r="3.2"/></svg>
+            <span>Añadir foto del grupo</span>
+          </div>
+        </div>
+        <input #imageInput type="file" accept="image/*" hidden (change)="onImageSelected($event)" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">Nombre del Squad</label>
+        <ion-item lines="none" class="custom-input" [class.input-error]="isInvalid('titulo')">
+          <ion-input
+            formControlName="titulo"
+            type="text"
+            placeholder="ej: CrossFit Retiro Morning"
+          ></ion-input>
+        </ion-item>
+        <span class="error-text" *ngIf="isInvalid('titulo')">Mínimo 3 caracteres.</span>
+      </div>
+
+      <!-- Descripción -->
+      <div class="input-group">
+        <label class="input-label">Descripción <span class="optional">(opcional)</span></label>
+        <ion-item lines="none" class="custom-input textarea-input">
+          <ion-textarea
+            formControlName="descripcion"
+            placeholder="Cuéntanos sobre el squad, horarios, objetivos..."
+            rows="3"
+            auto-grow="true"
+          ></ion-textarea>
+        </ion-item>
+      </div>
+
+      <!-- Nivel requerido -->
+      <div class="input-group">
+        <label class="input-label">Nivel Requerido</label>
+        <div class="nivel-selector">
+          <div
+            class="nivel-option"
+            *ngFor="let nivel of niveles"
+            [class.selected]="squadForm.get('nivel_requerido')?.value === nivel"
+            (click)="squadForm.get('nivel_requerido')?.setValue(nivel)"
+          >
+            <ion-chip [color]="nivelColorMap[nivel]" class="nivel-chip">
+              <ion-label>{{ nivel }}</ion-label>
+            </ion-chip>
+          </div>
+        </div>
+      </div>
+
+      <!-- Máx. miembros -->
+      <div class="input-group">
+        <label class="input-label">Máximo de Miembros</label>
+        <ion-item lines="none" class="custom-input" [class.input-error]="isInvalid('max_miembros')">
+          <ion-input
+            formControlName="max_miembros"
+            type="number"
+            placeholder="10"
+            inputmode="numeric"
+            min="2"
+            max="100"
+          ></ion-input>
+        </ion-item>
+        <span class="error-text" *ngIf="isInvalid('max_miembros')">Entre 2 y 100 miembros.</span>
+      </div>
+
+      <p class="geo-hint">
+        <ion-icon name="location-outline"></ion-icon>
+        Tu ubicación GPS se asociará al squad para que otros atletas te encuentren.
+      </p>
+
+      <ion-button
+        type="submit"
+        expand="block"
+        class="submit-btn"
+        [disabled]="squadForm.invalid"
+      >
+        <ion-icon name="add-outline" slot="start"></ion-icon>
+        CREAR SQUAD
+      </ion-button>
+
+    </form>
+
+  </div>
+</ion-content>

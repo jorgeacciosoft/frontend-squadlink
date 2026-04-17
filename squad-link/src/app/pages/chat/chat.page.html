@@ -1,0 +1,239 @@
+<ion-header>
+  <ion-toolbar class="custom-toolbar">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/feed" class="chat-back"></ion-back-button>
+    </ion-buttons>
+
+    <div class="chat-header-info" (click)="openGroupInfo()">
+      <div class="chat-header-avatar">
+        <img *ngIf="squadFoto" [src]="squadFoto" alt="squad" />
+        <div *ngIf="!squadFoto" class="chat-header-avatar-placeholder">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        </div>
+      </div>
+      <div class="chat-header-text">
+        <span class="chat-header-name">{{ squadName }}</span>
+        <span class="chat-header-sub" *ngIf="isMember">{{ squadMembersCount }} miembro{{ squadMembersCount !== 1 ? 's' : '' }}</span>
+      </div>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="chat-content">
+
+  <div class="messages-wrapper" *ngIf="!loading">
+    <ng-container *ngFor="let msg of messages; let i = index">
+
+      <!-- Separador de fecha -->
+      <div class="date-separator" *ngIf="getDaySeparator(msg, i) as label">
+        <span class="date-label">{{ label }}</span>
+      </div>
+
+      <div
+        class="message-bubble"
+        [class.mine]="isMine(msg)"
+        [class.theirs]="!isMine(msg)">
+
+        <div class="bubble-meta" *ngIf="!isMine(msg)">
+          <ion-avatar class="small-avatar" (click)="openContactInfo(msg.autor!)" style="cursor:pointer">
+            <img *ngIf="msg.autor?.foto_url" [src]="msg.autor!.foto_url" alt="avatar" />
+            <ion-icon *ngIf="!msg.autor?.foto_url" name="person-circle-outline"></ion-icon>
+          </ion-avatar>
+          <span class="sender-name">{{ msg.autor?.nombre }}</span>
+        </div>
+
+        <!-- Texto -->
+        <div class="bubble-text" *ngIf="!msg.tipo || msg.tipo === 'text'">{{ msg.contenido }}</div>
+
+        <!-- Imagen -->
+        <div class="bubble-image" *ngIf="msg.tipo === 'image'">
+          <img [src]="msg.url_media" alt="imagen" />
+        </div>
+
+        <!-- Audio -->
+        <div class="bubble-audio" *ngIf="msg.tipo === 'audio'">
+          <audio controls [src]="msg.url_media"></audio>
+        </div>
+
+        <div class="bubble-time">{{ msg.created_at | date:'HH:mm' }}</div>
+      </div>
+
+    </ng-container>
+
+    <div #messagesEnd></div>
+  </div>
+
+  <div class="loading-chat" *ngIf="loading">
+    <ion-spinner></ion-spinner>
+    <p>Cargando mensajes...</p>
+  </div>
+
+  <!-- Indicador de grabación -->
+  <div class="recording-overlay" *ngIf="isRecording">
+    <svg class="rec-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+    <span>Grabando · suelta para enviar</span>
+  </div>
+
+</ion-content>
+
+<ion-footer class="chat-footer-wrap">
+  <div class="chat-bar">
+
+    <!-- + adjuntos -->
+    <button class="bar-btn plus-btn" (click)="openAttachMenu()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    </button>
+
+    <!-- Input -->
+    <div class="bar-input">
+      <ion-textarea
+        [(ngModel)]="newMessage"
+        placeholder="Escribe un mensaje..."
+        rows="1"
+        autoGrow="true"
+        (keydown)="onEnter($event)">
+      </ion-textarea>
+    </div>
+
+    <!-- Derecha: enviar (con texto) ó cámara+mic (sin texto) -->
+    <ng-container *ngIf="newMessage.trim(); else mediaButtons">
+      <button class="bar-btn send-btn" (click)="send()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </ng-container>
+
+    <ng-template #mediaButtons>
+      <!-- Cámara -->
+      <button class="bar-btn cam-btn" (click)="openCamera()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/><circle cx="12" cy="12" r="3.2"/></svg>
+      </button>
+      <!-- Micrófono -->
+      <button
+        class="bar-btn mic-btn"
+        [class.recording]="isRecording"
+        (mousedown)="onMicStart($event)"
+        (mouseup)="onMicEnd($event)"
+        (mouseleave)="onMicLeave()"
+        (touchstart)="onMicStart($event)"
+        (touchend)="onMicEnd($event)"
+        (touchcancel)="onMicLeave()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+      </button>
+    </ng-template>
+
+  </div>
+
+  <!-- Inputs ocultos -->
+  <input #photoInput   type="file" accept="image/*" capture="environment" hidden (change)="onPhotoSelected($event)" />
+  <input #galleryInput type="file" accept="image/*" hidden (change)="onGallerySelected($event)" />
+  <input #pdfInput     type="file" accept="application/pdf" hidden (change)="onPdfSelected($event)" />
+</ion-footer>
+
+<!-- ── Overlay: Info del contacto ──────────────────────────────── -->
+<div class="contact-overlay" *ngIf="selectedContact" (click)="closeContactInfo()">
+  <div class="contact-overlay-box" (click)="$event.stopPropagation()">
+
+    <!-- Botón cerrar -->
+    <button class="contact-overlay-close" (click)="closeContactInfo()">✕</button>
+
+    <!-- Avatar clicable para ver foto grande -->
+    <div class="contact-avatar-wrap" (click)="selectedContact.foto_url && openFullPhoto(selectedContact.foto_url, $event)">
+      <img *ngIf="selectedContact.foto_url" [src]="selectedContact.foto_url" alt="avatar" class="contact-avatar-img" />
+      <div *ngIf="!selectedContact.foto_url" class="contact-avatar-placeholder">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+      </div>
+      <div class="contact-avatar-tap-hint" *ngIf="selectedContact.foto_url">
+        <svg viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      </div>
+    </div>
+
+    <!-- Nombre -->
+    <h2 class="contact-overlay-name">{{ selectedContact.nombre }}</h2>
+
+    <!-- Nivel badge -->
+    <span *ngIf="selectedContact.nivel" class="contact-nivel-badge" [attr.data-nivel]="selectedContact.nivel">
+      {{ selectedContact.nivel }}
+    </span>
+
+  </div>
+</div>
+
+<!-- ── Overlay: Foto fullscreen ────────────────────────────────── -->
+<div class="fullphoto-overlay" *ngIf="viewingPhoto" (click)="closeFullPhoto($event)">
+  <img [src]="viewingPhoto" alt="foto" class="fullphoto-img" />
+</div>
+
+<!-- ── Overlay: Info del grupo ─────────────────────────────────── -->
+<div class="group-info-overlay" *ngIf="showGroupInfo" (click)="closeGroupInfo()">
+  <div class="group-info-panel" (click)="$event.stopPropagation()">
+
+    <!-- Header del panel -->
+    <div class="gip-header">
+      <button class="gip-close" (click)="closeGroupInfo()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
+      <span class="gip-title">Info. del grupo</span>
+    </div>
+
+    <!-- Avatar + nombre + sub -->
+    <div class="gip-hero">
+      <!-- Si hay foto: click abre fullscreen. Si no hay + es creador: click abre selector -->
+      <div class="gip-avatar"
+           [class.gip-avatar-clickable]="squadFoto || (!squadFoto && currentUser?.id === squadCreadorId)"
+           (click)="squadFoto ? (viewingGroupPhoto = true) : (currentUser?.id === squadCreadorId ? groupPhotoInput.click() : null)">
+        <img *ngIf="squadFoto" [src]="squadFoto" alt="grupo" />
+        <div *ngIf="!squadFoto" class="gip-avatar-placeholder">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        </div>
+        <!-- Cámara solo si NO hay foto y es el creador -->
+        <div class="gip-avatar-edit-badge" *ngIf="!squadFoto && currentUser?.id === squadCreadorId">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/><circle cx="12" cy="12" r="3.2"/></svg>
+        </div>
+      </div>
+      <input #groupPhotoInput type="file" accept="image/*" hidden (change)="onGroupPhotoSelected($event)" />
+      <h2 class="gip-name">{{ squadName }}</h2>
+      <p class="gip-sub">Grupo&nbsp;·&nbsp;<span class="gip-count">{{ squadMembersCount }} miembro{{ squadMembersCount !== 1 ? 's' : '' }}</span></p>
+      <p class="gip-desc" *ngIf="squadDescripcion">{{ squadDescripcion }}</p>
+    </div>
+
+    <!-- Fullscreen foto del grupo (dentro del panel) -->
+    <div class="gip-fullphoto-overlay" *ngIf="viewingGroupPhoto" (click)="viewingGroupPhoto = false">
+      <div class="gip-fp-toolbar" (click)="$event.stopPropagation()">
+        <button class="gip-fp-btn" (click)="viewingGroupPhoto = false">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 11H7.83l4.88-4.88c.39-.39.39-1.03 0-1.42-.39-.39-1.02-.39-1.41 0l-6.59 6.59c-.39.39-.39 1.02 0 1.41l6.59 6.59c.39.39 1.02.39 1.41 0 .39-.39.39-1.02 0-1.41L7.83 13H19c.55 0 1-.45 1-1s-.45-1-1-1z"/></svg>
+        </button>
+        <span class="gip-fp-title">Foto del grupo</span>
+        <button class="gip-fp-btn gip-fp-edit" *ngIf="currentUser?.id === squadCreadorId"
+                (click)="viewingGroupPhoto = false; groupPhotoInput.click()">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+        </button>
+      </div>
+      <img [src]="squadFoto!" class="gip-fp-img" (click)="$event.stopPropagation()" />
+    </div>
+
+    <!-- Miembros -->
+    <div class="gip-members-header">
+      <span>{{ squadMembersCount }} miembro{{ squadMembersCount !== 1 ? 's' : '' }}</span>
+    </div>
+
+    <div class="gip-members-list">
+      <div
+        class="gip-member"
+        *ngFor="let m of squadMembers"
+        (click)="openGroupMemberContact(m)">
+        <div class="gip-member-avatar">
+          <img *ngIf="m.foto_url" [src]="m.foto_url" alt="avatar" />
+          <div *ngIf="!m.foto_url" class="gip-member-avatar-ph">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+          </div>
+        </div>
+        <div class="gip-member-info">
+          <span class="gip-member-name">{{ m.nombre }}</span>
+          <span class="gip-member-nivel" [attr.data-nivel]="m.nivel">{{ m.nivel }}</span>
+        </div>
+        <span class="gip-member-admin" *ngIf="m.id === squadCreadorId">Admin.</span>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,101 @@
+<ion-header>
+  <ion-toolbar class="feed-toolbar">
+    <ion-title class="feed-title">
+      <span class="title-accent">⚡</span> SquadLink
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" class="avatar-btn" (click)="openProfile()">
+        <img *ngIf="currentUser?.foto_url" [src]="currentUser!.foto_url" class="header-avatar" />
+        <ion-icon *ngIf="!currentUser?.foto_url" name="person-circle-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button fill="clear" class="logout-btn" (click)="logout()">
+        <ion-icon name="log-out-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="feed-content" fullscreen>
+
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="section-header">
+    <h2 class="section-title">{{ sinUbicacion ? 'Todos los Squads' : 'Squads Cercanos' }}</h2>
+    <p class="section-subtitle">
+      <ion-icon name="location-outline"></ion-icon>
+      {{ sinUbicacion ? 'Sin ubicación — activa el GPS para ver distancias' : 'Radio de 15 km' }}
+    </p>
+  </div>
+
+  <!-- Sin resultados -->
+  <div class="empty-state" *ngIf="!loading && squads.length === 0">
+    <span class="empty-icon">🏋️</span>
+    <p>No hay squads en tu zona aún.<br>¡Crea el primero!</p>
+  </div>
+
+  <!-- Skeletons -->
+  <ng-container *ngIf="loading">
+    <ion-card class="squad-card" *ngFor="let s of skeletons">
+      <ion-card-header>
+        <ion-skeleton-text [animated]="true" style="width: 60%; height: 1.2rem;"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true" style="width: 40%; height: 0.9rem; margin-top: 6px;"></ion-skeleton-text>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-skeleton-text [animated]="true" style="width: 30%; height: 1.6rem; border-radius: 20px;"></ion-skeleton-text>
+      </ion-card-content>
+    </ion-card>
+  </ng-container>
+
+  <!-- Cards de Squads -->
+  <ng-container *ngIf="!loading">
+    <ion-card class="squad-card" *ngFor="let squad of squads" (click)="openSquad(squad)" button>
+
+      <!-- Imagen del squad (si tiene) -->
+      <div class="squad-card-image" *ngIf="squad.foto_url">
+        <img [src]="squad.foto_url" alt="{{ squad.titulo }}" />
+      </div>
+
+    <ion-card-header>
+      <ion-card-title class="squad-title">{{ squad.titulo }}</ion-card-title>
+      <ion-card-subtitle class="squad-creator">
+        <ion-icon name="people-outline"></ion-icon>
+        Creador: {{ squad.creador_nombre }}
+      </ion-card-subtitle>
+    </ion-card-header>
+
+    <ion-card-content class="squad-card-content">
+      <div class="squad-meta">
+        <ion-chip [color]="nivelColorMap[squad.nivel_requerido]" class="nivel-chip">
+          <ion-label>{{ squad.nivel_requerido }}</ion-label>
+        </ion-chip>
+
+        <div class="distance-badge" *ngIf="squad.distancia_km !== null">
+          <ion-icon name="location-outline"></ion-icon>
+          <span>{{ squad.distancia_km }} km</span>
+        </div>
+      </div>
+
+      <p class="squad-description" *ngIf="squad.descripcion">
+        {{ squad.descripcion }}
+      </p>
+
+      <div class="squad-footer">
+        <span class="max-members">
+          <ion-icon name="people-outline"></ion-icon>
+          Máx. {{ squad.max_miembros }} miembros
+        </span>
+      </div>
+    </ion-card-content>
+  </ion-card>
+  </ng-container>
+
+  <!-- FAB crear squad -->
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button class="fab-create" routerLink="/create-squad">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+
+</ion-content>

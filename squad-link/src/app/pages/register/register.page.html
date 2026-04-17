@@ -1,0 +1,130 @@
+<ion-content class="register-content" fullscreen>
+  <div class="register-container">
+
+    <!-- Cabecera -->
+    <div class="brand-section">
+      <button class="back-btn" (click)="goToLogin()">
+        <ion-icon name="arrow-back-outline"></ion-icon>
+      </button>
+      <div class="logo-wrapper">
+        <span class="logo-icon">⚡</span>
+      </div>
+      <h1 class="brand-title">Únete al Squad</h1>
+      <p class="brand-subtitle">Crea tu cuenta de atleta</p>
+    </div>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onRegister()" class="register-form">
+
+      <!-- Nombre -->
+      <div class="input-group">
+        <label class="input-label">Nombre</label>
+        <ion-item lines="none" class="custom-input" [class.input-error]="isInvalid('nombre')">
+          <ion-input
+            formControlName="nombre"
+            type="text"
+            placeholder="Tu nombre de atleta"
+            autocomplete="name"
+          ></ion-input>
+        </ion-item>
+        <span class="error-text" *ngIf="isInvalid('nombre')">
+          Mínimo 2 caracteres.
+        </span>
+      </div>
+
+      <!-- Email -->
+      <div class="input-group">
+        <label class="input-label">Email</label>
+        <ion-item lines="none" class="custom-input" [class.input-error]="isInvalid('email')">
+          <ion-input
+            formControlName="email"
+            type="email"
+            placeholder="atleta@squadlink.com"
+            autocomplete="email"
+            inputmode="email"
+          ></ion-input>
+        </ion-item>
+        <span class="error-text" *ngIf="isInvalid('email')">
+          Ingresa un email válido.
+        </span>
+      </div>
+
+      <!-- Contraseña -->
+      <div class="input-group">
+        <label class="input-label">Contraseña</label>
+        <ion-item lines="none" class="custom-input" [class.input-error]="isInvalid('password')">
+          <ion-input
+            formControlName="password"
+            type="password"
+            placeholder="Mínimo 6 caracteres"
+            autocomplete="new-password"
+          ></ion-input>
+        </ion-item>
+        <span class="error-text" *ngIf="isInvalid('password')">
+          Mínimo 6 caracteres.
+        </span>
+      </div>
+
+      <!-- Confirmar contraseña -->
+      <div class="input-group">
+        <label class="input-label">Confirmar Contraseña</label>
+        <ion-item lines="none" class="custom-input"
+          [class.input-error]="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched">
+          <ion-input
+            formControlName="confirmPassword"
+            type="password"
+            placeholder="Repite tu contraseña"
+            autocomplete="new-password"
+          ></ion-input>
+        </ion-item>
+        <span class="error-text"
+          *ngIf="registerForm.errors?.['mismatch'] && registerForm.get('confirmPassword')?.touched">
+          Las contraseñas no coinciden.
+        </span>
+      </div>
+
+      <!-- Nivel -->
+      <div class="input-group">
+        <label class="input-label">Nivel de Atleta</label>
+        <div class="nivel-selector">
+          <div
+            class="nivel-option"
+            *ngFor="let nivel of niveles"
+            [class.selected]="registerForm.get('nivel')?.value === nivel"
+            (click)="registerForm.get('nivel')?.setValue(nivel)"
+          >
+            <ion-chip
+              [color]="nivel === 'Scaled' ? 'success' : nivel === 'Intermediate' ? 'warning' : 'danger'"
+              class="nivel-chip"
+            >
+              <ion-label>{{ nivel }}</ion-label>
+            </ion-chip>
+            <span class="nivel-desc">{{ nivelDescMap[nivel] }}</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="geo-hint">
+        <ion-icon name="location-outline"></ion-icon>
+        Se usará tu ubicación GPS para encontrar squads cercanos.
+      </p>
+
+      <ion-button
+        type="submit"
+        expand="block"
+        class="register-btn"
+        [disabled]="registerForm.invalid"
+      >
+        CREAR CUENTA
+      </ion-button>
+
+    </form>
+
+    <div class="login-section">
+      <p class="login-text">¿Ya tienes cuenta?</p>
+      <ion-button fill="clear" class="login-link" (click)="goToLogin()">
+        Iniciar Sesión
+      </ion-button>
+    </div>
+
+  </div>
+</ion-content>
